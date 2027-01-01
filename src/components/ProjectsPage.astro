@@ -15,7 +15,16 @@ const t = {
   visit: en ? "Visit" : "前往",
 };
 
-const projects = [
+interface Project {
+  name: string;
+  url: string;
+  icon: string;
+  description: string;
+  /** Public numbers, with the month they were checked. Update both together. */
+  stats?: string;
+}
+
+const projects: Project[] = [
   {
     name: "Mocky.pro",
     url: "https://mocky.pro?ref=reallyniceday.com",
@@ -23,6 +32,25 @@ const projects = [
     description: en
       ? "An English mock interview platform for Chinese speakers. Your training ground to conquer interview anxiety."
       : "為中文使用者打造的英文模擬面試器，一個告別面試焦慮的實戰演練場。",
+  },
+  {
+    name: "Silent Cypher",
+    url: en
+      ? "https://silent-cypher.app/en/?ref=reallyniceday.com"
+      : "https://silent-cypher.app/?ref=reallyniceday.com",
+    icon: "/images/projects/silent-cypher-icon.png",
+    description: en
+      ? "An iPhone app for practicing dance in headphones: it films you and lines up the music you hear with the video automatically."
+      : "戴耳機練舞也能錄出有音樂的影片。iPhone App，音樂自動對拍，不用剪接。",
+    stats: en ? "670+ downloads (Dec 2026)" : "670+ 次下載（2026 年 12 月）",
+  },
+  {
+    name: "oi-ship",
+    url: "https://oi-ship.com?ref=reallyniceday.com",
+    icon: "/images/projects/oi-ship-icon.png",
+    description: en
+      ? "A Chrome extension for Taiwanese online sellers that moves Shopee listings to MyShip (賣貨便) or Ruten."
+      : "蝦皮商品一鍵搬家。Chrome 擴充功能，把整個賣場搬到賣貨便或露天，不用一筆一筆重新上架。",
   },
   {
     name: "PeekaTube",
@@ -76,6 +104,7 @@ const contactUrl = en ? "/en/contact/" : "/contact/";
             <div class="min-w-0 flex-1">
               <h2 class="font-semibold">{p.name}</h2>
               <p class="mt-1 text-sm text-gray-600">{p.description}</p>
+              {p.stats && <p class="mt-1 text-sm font-medium text-gray-900">{p.stats}</p>}
             </div>
             <span class="hidden sm:inline text-sm text-gray-400" aria-hidden="true">{t.visit} →</span>
           </a>

@@ -11,6 +11,8 @@ interface Props {
   hreflangs?: { lang: string; url: string }[];
   noindex?: boolean;
   langSwitchUrl?: string;
+  /** Widens the nav to line up with a max-w-5xl page. */
+  wide?: boolean;
 }
 
 const {
@@ -23,6 +25,7 @@ const {
   hreflangs,
   noindex = false,
   langSwitchUrl,
+  wide = false,
 } = Astro.props;
 
 const siteUrl = "https://reallyniceday.com";
@@ -84,7 +87,7 @@ const editorHref =
   </head>
   <body class="bg-white text-gray-900 antialiased">
     <nav class="border-b border-gray-200">
-      <div class="mx-auto max-w-3xl px-4 py-4 flex items-center justify-between">
+      <div class:list={["mx-auto px-4 py-4 flex items-center justify-between", wide ? "max-w-5xl" : "max-w-3xl"]}>
         <a href={lang === "en" ? "/en/" : "/"} class="hover:opacity-80 transition-opacity">
           <img src="/images/logo.webp" alt="ReallyNiceDay" width="224" height="125" class="h-9 w-auto" />
         </a>

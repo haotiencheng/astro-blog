@@ -11,11 +11,57 @@ const t = {
   intro: en
     ? "Things I build and run as an indie developer. Open for discussions and business collaboration."
     : "身為獨立開發者做的產品與工具。歡迎各式討論、商業合作。",
+  revenueLabel: en ? "total revenue" : "累計營收",
+  chartLabel: en ? "Cumulative revenue by month" : "每月累計營收",
+  month: en ? "Month" : "月份",
+  thisMonth: en ? "this month" : "當月",
+  paidProducts: en ? "products with paying customers" : "個有人付費的產品",
+  asOf: en ? "As of January 2027, in USD" : "截至 2027 年 1 月，金額為美元",
+  listHeading: en ? "My products" : "我的產品",
   contact: en ? "Contact me" : "聯繫我",
-  visit: en ? "Visit" : "前往",
 };
 
-const projects = [
+interface Project {
+  name: string;
+  url: string;
+  icon: string;
+  description: string;
+  /** Total revenue in USD. Shown as a pill. */
+  revenue?: number;
+  /** Pill text for products without revenue. */
+  badge?: string;
+  /** Supporting numbers under the description. */
+  stats?: string;
+}
+
+// Public numbers, all checked in the month given by t.asOf. Update them together.
+const paidUsers = "28+";
+
+// Revenue per month in USD (Taipei time), every month from the first sale on.
+// The sum has to equal the sum of the products' `revenue` below.
+const monthly: [month: string, revenue: number][] = [
+  ["2026-05", 15.42],
+  ["2026-06", 0],
+  ["2026-07", 24.44],
+  ["2026-08", 21.57],
+  ["2026-09", 12.3],
+  ["2026-10", 117.12],
+  ["2026-11", 39.66],
+  ["2026-12", 61.59],
+  ["2027-01", 12.04],
+];
+
+const projects: Project[] = [
+  {
+    name: "oi-ship",
+    url: "https://oi-ship.com?ref=reallyniceday.com",
+    icon: "/images/projects/oi-ship-icon.png",
+    description: en
+      ? "A Chrome extension for Taiwanese online sellers that moves Shopee listings to MyShip (賣貨便) or Ruten."
+      : "蝦皮商品一鍵搬家。Chrome 擴充功能，把整個賣場搬到賣貨便或露天，不用一筆一筆重新上架。",
+    revenue: 169.61,
+    stats: en ? "120+ users, 11 paid users" : "120+ 位使用者，11 paid users",
+  },
   {
     name: "Mocky.pro",
     url: "https://mocky.pro?ref=reallyniceday.com",
@@ -23,6 +69,19 @@ const projects = [
     description: en
       ? "An English mock interview platform for Chinese speakers. Your training ground to conquer interview anxiety."
       : "為中文使用者打造的英文模擬面試器，一個告別面試焦慮的實戰演練場。",
+    revenue: 122.55,
+    stats: "15+ paid users",
+  },
+  {
+    name: "Silent Cypher",
+    url: en
+      ? "https://silent-cypher.app/en/?ref=reallyniceday.com"
+      : "https://silent-cypher.app/?ref=reallyniceday.com",
+    icon: "/images/projects/silent-cypher-icon.png",
+    description: en
+      ? "An iPhone app for practicing dance in headphones: it films you and lines up the music you hear with the video automatically."
+      : "戴耳機練舞也能錄出有音樂的影片。iPhone App，音樂自動對拍，不用剪接。",
+    badge: "App Store #49",
   },
   {
     name: "PeekaTube",
@@ -31,6 +90,8 @@ const projects = [
     description: en
       ? "Get AI summaries of any CCed YouTube video in seconds."
       : "秒抓 YouTube 影片重點，告別標題黨。",
+    revenue: 11.98,
+    stats: "2 paid users",
   },
   {
     name: "Floating Notes",
@@ -50,38 +111,147 @@ const projects = [
   },
 ];
 
+const earning = projects.filter((p) => p.revenue);
+const totalRevenue = earning.reduce((sum, p) => sum + (p.revenue ?? 0), 0);
+const usd = (n: number) => `$${Math.round(n)}`;
+const pill = (p: Project) => (p.revenue ? usd(p.revenue) : p.badge);
+
+const charted = monthly.reduce((sum, [, revenue]) => sum + revenue, 0);
+if (Math.abs(charted - totalRevenue) > 0.05) {
+  throw new Error(`Monthly revenue (${charted}) does not match product revenue (${totalRevenue})`);
+}
+
+// Chart geometry, in percent of the plot area.
+const tickStep = 100;
+const yMax = totalRevenue * 1.15;
+const ticks = Array.from({ length: Math.floor(totalRevenue / tickStep) + 1 }, (_, i) => i * tickStep);
+const yPos = (n: number) => 100 - (n / yMax) * 100;
+let running = 0;
+const points = monthly.map(([key, revenue], i) => {
+  running += revenue;
+  const [year, month] = key.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, 1));
+  return {
+    revenue,
+    total: running,
+    x: (i / (monthly.length - 1)) * 100,
+    y: yPos(running),
+    short: en ? date.toLocaleString("en", { month: "short", timeZone: "UTC" }) : `${month}月`,
+    full: en
+      ? date.toLocaleString("en", { month: "short", year: "numeric", timeZone: "UTC" })
+      : `${year} 年 ${month} 月`,
+    year: i === 0 || month === 1 ? year : undefined,
+  };
+});
+const last = points[points.length - 1];
+const line = points.map((p) => `${p.x},${p.y}`).join(" ");
+
 const contactUrl = en ? "/en/contact/" : "/contact/";
 ---
 
-<div class="mx-auto max-w-3xl px-4 py-10">
-  <header class="mb-10">
+<div class="mx-auto max-w-5xl px-4 py-10 md:grid md:grid-cols-[15rem_minmax(0,1fr)] md:gap-10">
+  <header class="mb-8 md:sticky md:top-10 md:mb-0 md:self-start">
     <h1 class="text-3xl font-bold tracking-tight">{t.heading}</h1>
     <p class="mt-3 text-gray-600">{t.intro}</p>
-    <div class="mt-4 flex items-center gap-4 text-sm">
-      <a href={contactUrl} class="rounded border border-gray-900 bg-gray-900 px-3 py-1.5 text-white hover:bg-gray-700 transition-colors">{t.contact}</a>
+    <div class="mt-5 flex flex-wrap items-center gap-4 text-sm">
+      <a href={contactUrl} class="rounded-lg border border-gray-900 bg-gray-900 px-3 py-1.5 text-white hover:bg-gray-700 transition-colors">{t.contact}</a>
+      <a href="https://www.threads.com/@project.stain" target="_blank" rel="noopener noreferrer" class="text-gray-600 hover:text-gray-900 transition-colors">Threads</a>
+      <a href="https://x.com/projectstain" target="_blank" rel="noopener noreferrer" class="text-gray-600 hover:text-gray-900 transition-colors">X</a>
     </div>
   </header>
 
-  <ul class="space-y-4">
-    {
-      projects.map((p) => (
-        <li>
-          <a
-            href={p.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            class="flex items-center gap-4 rounded-lg border border-gray-200 p-4 hover:shadow-md transition-shadow"
-          >
-            <img src={p.icon} alt={p.name} width="192" height="192" loading="lazy" decoding="async" class="h-14 w-14 rounded-lg" />
-            <div class="min-w-0 flex-1">
-              <h2 class="font-semibold">{p.name}</h2>
-              <p class="mt-1 text-sm text-gray-600">{p.description}</p>
-            </div>
-            <span class="hidden sm:inline text-sm text-gray-400" aria-hidden="true">{t.visit} →</span>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
-</div>
+  <div class="min-w-0">
+    <section class="rounded-2xl border border-gray-200 bg-gray-50 p-5 sm:p-6">
+      <p class="flex flex-wrap items-baseline gap-x-2">
+        <span class="text-4xl font-bold tracking-tight tabular-nums">{usd(totalRevenue)}</span>
+        <span class="text-gray-600">{t.revenueLabel}</span>
+      </p>
+      <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-600">
+        <span><strong class="font-semibold text-gray-900">{paidUsers}</strong> paid users</span>
+        <span><strong class="font-semibold text-gray-900">{earning.length}</strong> {t.paidProducts}</span>
+      </p>
+      <h2 class="mt-6 text-xs font-medium text-gray-600">{t.chartLabel}</h2>
+      <div class="mt-3 pl-9 pr-4 text-xs text-gray-500 tabular-nums" aria-hidden="true">
+        <div class="relative h-44">
+          {
+            ticks.map((n) => (
+              <div class={`absolute inset-x-0 border-t ${n === 0 ? "border-gray-300" : "border-gray-200"}`} style={`top: ${yPos(n)}%`}>
+                <span class="absolute right-full mr-2 -translate-y-1/2">{usd(n)}</span>
+              </div>
+            ))
+          }
+          <svg class="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polygon points={`0,100 ${line} 100,100`} fill="#257de0" fill-opacity="0.08" />
+            <polyline points={line} fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+          </svg>
+          <span class="absolute -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-[#257de0] ring-2 ring-gray-50" style={`left: ${last.x}%; top: ${last.y}%`} />
+          <span class="absolute -mt-2.5 translate-x-4 -translate-y-full text-sm font-semibold text-gray-900" style={`right: 0; top: ${last.y}%`}>{usd(last.total)}</span>
+          {
+            points.map((p) => (
+              <div class="group absolute inset-y-0 -translate-x-1/2" style={`left: ${p.x}%; width: ${100 / (points.length - 1)}%`}>
+                <span class="absolute inset-y-0 left-1/2 hidden border-l border-gray-400 group-hover:block" />
+                <span class="absolute left-1/2 hidden h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#257de0] ring-2 ring-gray-50 group-hover:block" style={`top: ${p.y}%`} />
+                <div
+                  class:list={[
+                    "pointer-events-none absolute top-0 z-10 hidden whitespace-nowrap rounded-lg border border-gray-200 bg-white px-3 py-2 shadow-md group-hover:block",
+                    p.x > 50 ? "right-1/2 mr-3" : "left-1/2 ml-3",
+                  ]}
+                >
+                  <div>{p.full}</div>
+                  <div class="text-sm font-semibold text-gray-900">{usd(p.total)}</div>
+                  <div>{t.thisMonth} +{usd(p.revenue)}</div>
+                </div>
+              </div>
+            ))
+          }
+        </div>
+        <div class="relative mt-2 h-8">
+          {
+            points.map((p) => (
+              <span class="absolute -translate-x-1/2 text-center leading-4" style={`left: ${p.x}%`}>
+                {p.short}
+                {p.year && <span class="block">{p.year}</span>}
+              </span>
+            ))
+          }
+        </div>
+      </div>
+      <table class="sr-only">
+        <caption>{t.chartLabel}</caption>
+        <thead><tr><th scope="col">{t.month}</th><th scope="col">{t.thisMonth}</th><th scope="col">{t.revenueLabel}</th></tr></thead>
+        <tbody>
+          {points.map((p) => <tr><th scope="row">{p.full}</th><td>{usd(p.revenue)}</td><td>{usd(p.total)}</td></tr>)}
+        </tbody>
+      </table>
+      <p class="mt-4 text-xs text-gray-500">{t.asOf}</p>
+    </section>
 
+    <div class="mt-10 flex items-baseline justify-between border-b border-gray-200 pb-3">
+      <h2 class="font-semibold">{t.listHeading}</h2>
+      <span class="text-sm text-gray-500 tabular-nums">{projects.length}</span>
+    </div>
+
+    <ul class="mt-5 grid gap-4 sm:grid-cols-2">
+      {
+        projects.map((p) => (
+          <li>
+            <a
+              href={p.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="flex h-full flex-col rounded-2xl border border-gray-200 p-5 hover:border-gray-300 hover:shadow-md transition"
+            >
+              <div class="flex items-center gap-3">
+                <img src={p.icon} alt="" width="192" height="192" loading="lazy" decoding="async" class="h-8 w-8 shrink-0 rounded-lg" />
+                <h3 class="min-w-0 flex-1 font-semibold">{p.name}</h3>
+                {pill(p) && <span class="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-900 tabular-nums">{pill(p)}</span>}
+              </div>
+              <p class="mt-3 text-sm text-gray-600">{p.description}</p>
+              {p.stats && <p class="mt-auto pt-3 text-xs text-gray-500">{p.stats}</p>}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</div>

@@ -1,5 +1,6 @@
 ---
 import { getProjects, getRevenuePoints, pill, totalRevenue, usd } from "../data/projects";
+import RevenueHover from "./RevenueHover.astro";
 
 interface Props {
   lang: "zh-tw" | "en";
@@ -9,10 +10,7 @@ const { lang } = Astro.props;
 const en = lang === "en";
 
 const t = {
-  intro: en
-    ? "I'm an indie developer. Here's what I'm building."
-    : "我是獨立開發者，這些是我正在做的產品。",
-  all: en ? "All projects" : "看全部專案",
+  section: en ? "Projects" : "專案",
   revenueLabel: en ? "total revenue" : "累計營收",
 };
 
@@ -24,14 +22,13 @@ const last = points[points.length - 1];
 const line = points.map((p) => `${p.x},${p.y}`).join(" ");
 ---
 
-<section class="mx-auto max-w-[960px] px-4">
-  <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-    <h2 class="text-gray-600">{t.intro}</h2>
-    <a href={projectsUrl} class="text-gray-900 underline decoration-gray-300 underline-offset-4 hover:decoration-gray-900 transition-colors">{t.all}</a>
-  </div>
+<section class="mx-auto max-w-[960px] px-4" aria-label={t.section}>
+  <p class="mb-3 text-right text-sm">
+    <a href={projectsUrl} class="text-gray-600 hover:text-gray-900 transition-colors"><span aria-hidden="true">→</span> All projects</a>
+  </p>
 
-  <div class="overflow-hidden rounded-xl border border-gray-200 md:grid md:grid-cols-[17rem_minmax(0,1fr)]">
-    <a href={projectsUrl} class="flex items-center gap-5 bg-gray-50 p-4 hover:bg-gray-100 transition-colors md:flex-col md:items-stretch md:justify-between md:gap-3 md:p-5">
+  <div class="rounded-xl border border-gray-200 md:grid md:grid-cols-[17rem_minmax(0,1fr)]">
+    <a href={projectsUrl} class="flex items-center gap-5 rounded-t-xl bg-gray-50 p-4 hover:bg-gray-100 transition-colors md:flex-col md:items-stretch md:justify-between md:gap-3 md:rounded-l-xl md:rounded-tr-none md:p-5">
       <p class="shrink-0">
         <span class="block text-3xl font-bold leading-none tracking-tight tabular-nums">{usd(totalRevenue)}</span>
         <span class="mt-1.5 block text-sm text-gray-600">{t.revenueLabel}</span>
@@ -43,6 +40,7 @@ const line = points.map((p) => `${p.x},${p.y}`).join(" ");
             <polyline points={line} fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
           </svg>
           <span class="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#257de0] ring-2 ring-gray-50" style={`left: ${last.x}%; top: ${last.y}%`} />
+          <RevenueHover points={points} lang={lang} />
         </div>
         <div class="mt-1.5 flex justify-between">
           <span>{first.full}</span>
@@ -51,7 +49,7 @@ const line = points.map((p) => `${p.x},${p.y}`).join(" ");
       </div>
     </a>
 
-    <ul class="grid auto-rows-fr divide-y divide-gray-200 border-t border-gray-200 md:border-l md:border-t-0">
+    <ul class="grid overflow-hidden rounded-b-xl md:rounded-r-xl md:rounded-bl-none auto-rows-fr divide-y divide-gray-200 border-t border-gray-200 md:border-l md:border-t-0">
       {
         picks.map((p) => (
           <li>

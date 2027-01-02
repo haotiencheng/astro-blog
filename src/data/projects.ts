@@ -6,8 +6,8 @@ export interface Project {
   url: string;
   icon: string;
   description: string;
-  /** Total revenue in USD. Shown as a pill. */
-  revenue?: number;
+  /** Revenue in USD per month (Taipei time). Totals and charts are summed from this. */
+  sales?: Record<string, number>;
   /** Pill text for products without revenue. */
   badge?: string;
   /** Supporting numbers under the description. */
@@ -21,18 +21,10 @@ export const paidUsers = "28+";
 export const asOf = (lang: Lang) =>
   lang === "en" ? "As of January 2027, in USD" : "截至 2027 年 1 月，金額為美元";
 
-// Revenue per month in USD (Taipei time), every month from the first sale on.
-// The sum has to equal the sum of the products' `revenue` below.
-const monthly: [month: string, revenue: number][] = [
-  ["2026-05", 15.42],
-  ["2026-06", 0],
-  ["2026-07", 24.44],
-  ["2026-08", 21.57],
-  ["2026-09", 12.3],
-  ["2026-10", 117.12],
-  ["2026-11", 39.66],
-  ["2026-12", 61.59],
-  ["2027-01", 12.04],
+// Every month from the first sale to the asOf month, including months without sales.
+const months = [
+  "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12",
+  "2027-01",
 ];
 
 export function getProjects(lang: Lang): Project[] {
@@ -46,7 +38,9 @@ export function getProjects(lang: Lang): Project[] {
         ? "A Chrome extension for Taiwanese online sellers that moves Shopee listings to MyShip (賣貨便) or Ruten."
         : "蝦皮商品一鍵搬家。Chrome 擴充功能，把整個賣場搬到賣貨便或露天，不用一筆一筆重新上架。",
       tagline: en ? "Moves Shopee listings to MyShip or Ruten" : "蝦皮商品一鍵搬家",
-      revenue: 169.61,
+      sales: {
+        "2026-05": 15.42, "2026-08": 15.42, "2026-10": 92.51, "2026-11": 15.42, "2026-12": 30.84,
+      },
       stats: en ? "120+ users, 11 paid users" : "120+ 位使用者，11 paid users",
     },
     {
@@ -57,7 +51,10 @@ export function getProjects(lang: Lang): Project[] {
         ? "An English mock interview platform for Chinese speakers. Your training ground to conquer interview anxiety."
         : "為中文使用者打造的英文模擬面試器，一個告別面試焦慮的實戰演練場。",
       tagline: en ? "English mock interviews for Chinese speakers" : "英文模擬面試",
-      revenue: 122.55,
+      sales: {
+        "2026-07": 18.45, "2026-08": 6.15, "2026-09": 12.3, "2026-10": 24.61, "2026-11": 18.25,
+        "2026-12": 30.75, "2027-01": 12.04,
+      },
       stats: "15+ paid users",
     },
     {
@@ -78,7 +75,7 @@ export function getProjects(lang: Lang): Project[] {
       description: en
         ? "Get AI summaries of any CCed YouTube video in seconds."
         : "秒抓 YouTube 影片重點，告別標題黨。",
-      revenue: 11.98,
+      sales: { "2026-07": 5.99, "2026-11": 5.99 },
       stats: "2 paid users",
     },
     {
@@ -103,34 +100,55 @@ export function getProjects(lang: Lang): Project[] {
 }
 
 export const usd = (n: number) => `$${Math.round(n)}`;
-export const pill = (p: Project) => (p.revenue ? usd(p.revenue) : p.badge);
+const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+const revenueOf = (p: Project) => sum(Object.values(p.sales ?? {}));
+export const pill = (p: Project) => (p.sales ? usd(revenueOf(p)) : p.badge);
 
-const earning = getProjects("en").filter((p) => p.revenue);
-export const earningCount = earning.length;
-export const totalRevenue = earning.reduce((sum, p) => sum + (p.revenue ?? 0), 0);
+const earning = getProjects("en").filter((p) => p.sales);
+export const earningNames = earning.map((p) => p.name);
+export const totalRevenue = sum(earning.map(revenueOf));
 
-const charted = monthly.reduce((sum, [, revenue]) => sum + revenue, 0);
-if (Math.abs(charted - totalRevenue) > 0.05) {
-  throw new Error(`Monthly revenue (${charted}) does not match product revenue (${totalRevenue})`);
+for (const p of earning) {
+  const unknown = Object.keys(p.sales ?? {}).filter((m) => !months.includes(m));
+  if (unknown.length) throw new Error(`${p.name} has sales in ${unknown}, which is missing from months`);
 }
 
 // Chart geometry, in percent of the plot area.
 const yMax = totalRevenue * 1.15;
 export const yPos = (n: number) => 100 - (n / yMax) * 100;
 
+export interface RevenuePoint {
+  /** Revenue in this month. */
+  revenue: number;
+  /** Revenue up to and including this month. */
+  total: number;
+  /** The same running total, split by product. */
+  products: { name: string; total: number }[];
+  x: number;
+  y: number;
+  short: string;
+  full: string;
+  year?: number;
+}
+
 /** Cumulative revenue, one point per month. */
-export function getRevenuePoints(lang: Lang) {
+export function getRevenuePoints(lang: Lang): RevenuePoint[] {
   const en = lang === "en";
-  let running = 0;
-  return monthly.map(([key, revenue], i) => {
-    running += revenue;
+  return months.map((key, i) => {
+    const revenue = sum(earning.map((p) => p.sales?.[key] ?? 0));
+    const products = earning.map((p) => ({
+      name: p.name,
+      total: sum(months.slice(0, i + 1).map((m) => p.sales?.[m] ?? 0)),
+    }));
+    const total = sum(products.map((p) => p.total));
     const [year, month] = key.split("-").map(Number);
     const date = new Date(Date.UTC(year, month - 1, 1));
     return {
       revenue,
-      total: running,
-      x: (i / (monthly.length - 1)) * 100,
-      y: yPos(running),
+      total,
+      products,
+      x: (i / (months.length - 1)) * 100,
+      y: yPos(total),
       short: en ? date.toLocaleString("en", { month: "short", timeZone: "UTC" }) : `${month}月`,
       full: en
         ? date.toLocaleString("en", { month: "short", year: "numeric", timeZone: "UTC" })

@@ -1,5 +1,5 @@
 ---
-import { asOf, earningNames, getProjects, getRevenuePoints, maxMonthRevenue, paidUsers, pill, totalRevenue, usd, yPos } from "../data/projects";
+import { asOf, earningNames, getProjects, getRevenuePoints, paidUsers, pill, totalRevenue, usd, yPos } from "../data/projects";
 import RevenueHover from "./RevenueHover.astro";
 
 interface Props {
@@ -15,8 +15,9 @@ const t = {
     ? "Things I build and run as an indie developer. Open for discussions and business collaboration."
     : "身為獨立開發者做的產品與工具。歡迎各式討論、商業合作。",
   revenueLabel: en ? "total revenue" : "累計營收",
-  chartLabel: en ? "Revenue by month" : "每月營收",
+  chartLabel: en ? "Cumulative revenue by month" : "每月累計營收",
   month: en ? "Month" : "月份",
+  thisMonth: en ? "this month" : "當月",
   paidProducts: en ? "products with paying customers" : "個有人付費的產品",
   listHeading: en ? "My products" : "我的產品",
   contact: en ? "Contact me" : "聯繫我",
@@ -24,8 +25,8 @@ const t = {
 
 const projects = getProjects(lang);
 
-const tickStep = 50;
-const ticks = Array.from({ length: Math.floor(maxMonthRevenue / tickStep) + 1 }, (_, i) => i * tickStep);
+const tickStep = 100;
+const ticks = Array.from({ length: Math.floor(totalRevenue / tickStep) + 1 }, (_, i) => i * tickStep);
 const points = getRevenuePoints(lang);
 const last = points[points.length - 1];
 const line = points.map((p) => `${p.x},${p.y}`).join(" ");
@@ -69,6 +70,7 @@ const contactUrl = en ? "/en/contact/" : "/contact/";
             <polyline points={line} fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
           </svg>
           <span class="absolute -translate-x-1/2 -translate-y-1/2 h-2.5 w-2.5 rounded-full bg-[#257de0] ring-2 ring-gray-50" style={`left: ${last.x}%; top: ${last.y}%`} />
+          <span class="absolute -mt-2.5 translate-x-4 -translate-y-full text-sm font-semibold text-gray-900" style={`right: 0; top: ${last.y}%`}>{usd(last.total)}</span>
           <RevenueHover points={points} />
         </div>
         <div class="relative mt-2 h-8">
@@ -84,9 +86,9 @@ const contactUrl = en ? "/en/contact/" : "/contact/";
       </div>
       <table class="sr-only">
         <caption>{t.chartLabel}</caption>
-        <thead><tr><th scope="col">{t.month}</th><th scope="col">{t.chartLabel}</th>{earningNames.map((n) => <th scope="col">{n}</th>)}</tr></thead>
+        <thead><tr><th scope="col">{t.month}</th><th scope="col">{t.thisMonth}</th>{earningNames.map((n) => <th scope="col">{n}</th>)}<th scope="col">{t.revenueLabel}</th></tr></thead>
         <tbody>
-          {points.map((p) => <tr><th scope="row">{p.full}</th><td>{usd(p.revenue)}</td>{p.products.map((x) => <td>{usd(x.revenue)}</td>)}</tr>)}
+          {points.map((p) => <tr><th scope="row">{p.full}</th><td>{usd(p.revenue)}</td>{p.products.map((x) => <td>{usd(x.revenue)}</td>)}<td>{usd(p.total)}</td></tr>)}
         </tbody>
       </table>
       <p class="mt-4 text-xs text-gray-500">{asOf(lang)}</p>

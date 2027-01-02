@@ -1,6 +1,7 @@
 ---
 import { usd, type RevenuePoint } from "../data/projects";
 
+// The line is the running total; each point shows what that month added.
 // Hover layer for a revenue line chart: put it inside the chart's `relative` plot area.
 interface Props {
   points: RevenuePoint[];
@@ -21,13 +22,13 @@ const { points } = Astro.props;
         ]}
       >
         <div>{p.full}</div>
-        <div class="text-sm font-semibold text-gray-900">{usd(p.revenue)}</div>
+        <div class="text-sm font-semibold text-gray-900">+{usd(p.revenue)}</div>
         {p.revenue > 0 && (
           <div class="mt-1.5 border-t border-gray-200 pt-1.5">
             {p.products.filter((x) => x.revenue > 0).map((x) => (
               <div class="flex justify-between gap-5 leading-5">
                 <span class="text-gray-600">{x.name}</span>
-                <span class="font-medium text-gray-900">{usd(x.revenue)}</span>
+                <span class="font-medium text-gray-900">+{usd(x.revenue)}</span>
               </div>
             ))}
           </div>

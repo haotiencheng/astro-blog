@@ -12,7 +12,6 @@ const en = lang === "en";
 const t = {
   section: en ? "Projects" : "專案",
   revenueLabel: en ? "total revenue" : "累計營收",
-  chartLabel: en ? "Monthly" : "每月營收",
 };
 
 const projectsUrl = en ? "/en/projects/" : "/projects/";
@@ -45,7 +44,6 @@ const line = points.map((p) => `${p.x},${p.y}`).join(" ");
         </div>
         <div class="mt-1.5 flex justify-between">
           <span>{first.full}</span>
-          <span>{t.chartLabel}</span>
           <span>{last.full}</span>
         </div>
       </div>

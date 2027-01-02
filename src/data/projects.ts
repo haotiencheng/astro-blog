@@ -113,17 +113,18 @@ for (const p of earning) {
   if (unknown.length) throw new Error(`${p.name} has sales in ${unknown}, which is missing from months`);
 }
 
+const monthRevenue = (month: string) => sum(earning.map((p) => p.sales?.[month] ?? 0));
+export const maxMonthRevenue = Math.max(...months.map(monthRevenue));
+
 // Chart geometry, in percent of the plot area.
-const yMax = totalRevenue * 1.15;
+const yMax = maxMonthRevenue * 1.15;
 export const yPos = (n: number) => 100 - (n / yMax) * 100;
 
 export interface RevenuePoint {
-  /** Revenue in this month. */
+  /** Revenue in this month, not cumulative. */
   revenue: number;
-  /** Revenue up to and including this month. */
-  total: number;
-  /** The same running total, split by product. */
-  products: { name: string; total: number }[];
+  /** The same amount, split by product. */
+  products: { name: string; revenue: number }[];
   x: number;
   y: number;
   short: string;
@@ -131,24 +132,19 @@ export interface RevenuePoint {
   year?: number;
 }
 
-/** Cumulative revenue, one point per month. */
+/** Revenue per month, one point each. */
 export function getRevenuePoints(lang: Lang): RevenuePoint[] {
   const en = lang === "en";
   return months.map((key, i) => {
-    const revenue = sum(earning.map((p) => p.sales?.[key] ?? 0));
-    const products = earning.map((p) => ({
-      name: p.name,
-      total: sum(months.slice(0, i + 1).map((m) => p.sales?.[m] ?? 0)),
-    }));
-    const total = sum(products.map((p) => p.total));
+    const revenue = monthRevenue(key);
+    const products = earning.map((p) => ({ name: p.name, revenue: p.sales?.[key] ?? 0 }));
     const [year, month] = key.split("-").map(Number);
     const date = new Date(Date.UTC(year, month - 1, 1));
     return {
       revenue,
-      total,
       products,
       x: (i / (months.length - 1)) * 100,
-      y: yPos(total),
+      y: yPos(revenue),
       short: en ? date.toLocaleString("en", { month: "short", timeZone: "UTC" }) : `${month}月`,
       full: en
         ? date.toLocaleString("en", { month: "short", year: "numeric", timeZone: "UTC" })

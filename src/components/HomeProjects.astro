@@ -12,6 +12,7 @@ const en = lang === "en";
 const t = {
   section: en ? "Projects" : "專案",
   revenueLabel: en ? "total revenue" : "累計營收",
+  chartLabel: en ? "Monthly" : "每月營收",
 };
 
 const projectsUrl = en ? "/en/projects/" : "/projects/";
@@ -40,10 +41,11 @@ const line = points.map((p) => `${p.x},${p.y}`).join(" ");
             <polyline points={line} fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
           </svg>
           <span class="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#257de0] ring-2 ring-gray-50" style={`left: ${last.x}%; top: ${last.y}%`} />
-          <RevenueHover points={points} lang={lang} />
+          <RevenueHover points={points} />
         </div>
         <div class="mt-1.5 flex justify-between">
           <span>{first.full}</span>
+          <span>{t.chartLabel}</span>
           <span>{last.full}</span>
         </div>
       </div>

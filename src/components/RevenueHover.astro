@@ -4,11 +4,9 @@ import { usd, type RevenuePoint } from "../data/projects";
 // Hover layer for a revenue line chart: put it inside the chart's `relative` plot area.
 interface Props {
   points: RevenuePoint[];
-  lang: "zh-tw" | "en";
 }
 
-const { points, lang } = Astro.props;
-const thisMonth = lang === "en" ? "this month" : "當月";
+const { points } = Astro.props;
 ---
 
 {
@@ -23,15 +21,17 @@ const thisMonth = lang === "en" ? "this month" : "當月";
         ]}
       >
         <div>{p.full}</div>
-        <div><span class="text-sm font-semibold text-gray-900">{usd(p.total)}</span> {thisMonth} +{usd(p.revenue)}</div>
-        <div class="mt-1.5 border-t border-gray-200 pt-1.5">
-          {p.products.filter((x) => x.total > 0).map((x) => (
-            <div class="flex justify-between gap-5 leading-5">
-              <span class="text-gray-600">{x.name}</span>
-              <span class="font-medium text-gray-900">{usd(x.total)}</span>
-            </div>
-          ))}
-        </div>
+        <div class="text-sm font-semibold text-gray-900">{usd(p.revenue)}</div>
+        {p.revenue > 0 && (
+          <div class="mt-1.5 border-t border-gray-200 pt-1.5">
+            {p.products.filter((x) => x.revenue > 0).map((x) => (
+              <div class="flex justify-between gap-5 leading-5">
+                <span class="text-gray-600">{x.name}</span>
+                <span class="font-medium text-gray-900">{usd(x.revenue)}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   ))

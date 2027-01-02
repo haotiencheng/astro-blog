@@ -2,6 +2,7 @@
 import { Image } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
 import BaseLayout from "./BaseLayout.astro";
+import HomeProjects from "../components/HomeProjects.astro";
 import { getThumbSrc, getReadingTime } from "../utils/postHelpers";
 import { resolvePostImage } from "../utils/images";
 import type { Lang, HomepageUI } from "../i18n/homepage";
@@ -58,6 +59,9 @@ function formatCarouselDate(iso: string) {
     <h1 class="hero-title">ReallyNiceDay</h1>
     <p class="hero-sub">{t.heroSub}</p>
   </section>
+
+  <!-- ═══ PROJECTS ═══ -->
+  <HomeProjects lang={lang} />
 
   <!-- ═══ CAROUSEL ═══ -->
   <section class="carousel-section" aria-label={t.carouselAriaLabel}>

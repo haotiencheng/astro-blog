@@ -1,4 +1,6 @@
 ---
+import { asOf, earningCount, getProjects, getRevenuePoints, paidUsers, pill, totalRevenue, usd, yPos } from "../data/projects";
+
 interface Props {
   lang: "zh-tw" | "en";
 }
@@ -16,134 +18,15 @@ const t = {
   month: en ? "Month" : "月份",
   thisMonth: en ? "this month" : "當月",
   paidProducts: en ? "products with paying customers" : "個有人付費的產品",
-  asOf: en ? "As of January 2027, in USD" : "截至 2027 年 1 月，金額為美元",
   listHeading: en ? "My products" : "我的產品",
   contact: en ? "Contact me" : "聯繫我",
 };
 
-interface Project {
-  name: string;
-  url: string;
-  icon: string;
-  description: string;
-  /** Total revenue in USD. Shown as a pill. */
-  revenue?: number;
-  /** Pill text for products without revenue. */
-  badge?: string;
-  /** Supporting numbers under the description. */
-  stats?: string;
-}
+const projects = getProjects(lang);
 
-// Public numbers, all checked in the month given by t.asOf. Update them together.
-const paidUsers = "28+";
-
-// Revenue per month in USD (Taipei time), every month from the first sale on.
-// The sum has to equal the sum of the products' `revenue` below.
-const monthly: [month: string, revenue: number][] = [
-  ["2026-05", 15.42],
-  ["2026-06", 0],
-  ["2026-07", 24.44],
-  ["2026-08", 21.57],
-  ["2026-09", 12.3],
-  ["2026-10", 117.12],
-  ["2026-11", 39.66],
-  ["2026-12", 61.59],
-  ["2027-01", 12.04],
-];
-
-const projects: Project[] = [
-  {
-    name: "oi-ship",
-    url: "https://oi-ship.com?ref=reallyniceday.com",
-    icon: "/images/projects/oi-ship-icon.png",
-    description: en
-      ? "A Chrome extension for Taiwanese online sellers that moves Shopee listings to MyShip (賣貨便) or Ruten."
-      : "蝦皮商品一鍵搬家。Chrome 擴充功能，把整個賣場搬到賣貨便或露天，不用一筆一筆重新上架。",
-    revenue: 169.61,
-    stats: en ? "120+ users, 11 paid users" : "120+ 位使用者，11 paid users",
-  },
-  {
-    name: "Mocky.pro",
-    url: "https://mocky.pro?ref=reallyniceday.com",
-    icon: "/images/projects/mocky-icon.png",
-    description: en
-      ? "An English mock interview platform for Chinese speakers. Your training ground to conquer interview anxiety."
-      : "為中文使用者打造的英文模擬面試器，一個告別面試焦慮的實戰演練場。",
-    revenue: 122.55,
-    stats: "15+ paid users",
-  },
-  {
-    name: "Silent Cypher",
-    url: en
-      ? "https://silent-cypher.app/en/?ref=reallyniceday.com"
-      : "https://silent-cypher.app/?ref=reallyniceday.com",
-    icon: "/images/projects/silent-cypher-icon.png",
-    description: en
-      ? "An iPhone app for practicing dance in headphones: it films you and lines up the music you hear with the video automatically."
-      : "戴耳機練舞也能錄出有音樂的影片。iPhone App，音樂自動對拍，不用剪接。",
-    badge: "App Store #49",
-  },
-  {
-    name: "PeekaTube",
-    url: "https://www.peekatube.com?ref=reallyniceday.com",
-    icon: "/images/projects/peekatube-icon.png",
-    description: en
-      ? "Get AI summaries of any CCed YouTube video in seconds."
-      : "秒抓 YouTube 影片重點，告別標題黨。",
-    revenue: 11.98,
-    stats: "2 paid users",
-  },
-  {
-    name: "Floating Notes",
-    url: "https://community.obsidian.md/plugins/floating-notes",
-    icon: "/images/projects/floating-notes-icon.svg",
-    description: en
-      ? "An Obsidian plugin that pops open a floating, always-on-top window for instant note capture."
-      : "Obsidian 外掛，一鍵叫出永遠置頂的浮動視窗，想到什麼馬上記下來。",
-    badge: "3k downloads",
-  },
-  {
-    name: "md2tg",
-    url: "https://md2tg.projectstain.dev?ref=reallyniceday.com",
-    icon: "/images/projects/md2tg-icon.png",
-    description: en
-      ? "Markdown to Telegram MarkdownV2 converter."
-      : "Markdown 轉 Telegram MarkdownV2 格式的轉換工具。",
-  },
-];
-
-const earning = projects.filter((p) => p.revenue);
-const totalRevenue = earning.reduce((sum, p) => sum + (p.revenue ?? 0), 0);
-const usd = (n: number) => `$${Math.round(n)}`;
-const pill = (p: Project) => (p.revenue ? usd(p.revenue) : p.badge);
-
-const charted = monthly.reduce((sum, [, revenue]) => sum + revenue, 0);
-if (Math.abs(charted - totalRevenue) > 0.05) {
-  throw new Error(`Monthly revenue (${charted}) does not match product revenue (${totalRevenue})`);
-}
-
-// Chart geometry, in percent of the plot area.
 const tickStep = 100;
-const yMax = totalRevenue * 1.15;
 const ticks = Array.from({ length: Math.floor(totalRevenue / tickStep) + 1 }, (_, i) => i * tickStep);
-const yPos = (n: number) => 100 - (n / yMax) * 100;
-let running = 0;
-const points = monthly.map(([key, revenue], i) => {
-  running += revenue;
-  const [year, month] = key.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, 1));
-  return {
-    revenue,
-    total: running,
-    x: (i / (monthly.length - 1)) * 100,
-    y: yPos(running),
-    short: en ? date.toLocaleString("en", { month: "short", timeZone: "UTC" }) : `${month}月`,
-    full: en
-      ? date.toLocaleString("en", { month: "short", year: "numeric", timeZone: "UTC" })
-      : `${year} 年 ${month} 月`,
-    year: i === 0 || month === 1 ? year : undefined,
-  };
-});
+const points = getRevenuePoints(lang);
 const last = points[points.length - 1];
 const line = points.map((p) => `${p.x},${p.y}`).join(" ");
 
@@ -169,7 +52,7 @@ const contactUrl = en ? "/en/contact/" : "/contact/";
       </p>
       <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-gray-600">
         <span><strong class="font-semibold text-gray-900">{paidUsers}</strong> paid users</span>
-        <span><strong class="font-semibold text-gray-900">{earning.length}</strong> {t.paidProducts}</span>
+        <span><strong class="font-semibold text-gray-900">{earningCount}</strong> {t.paidProducts}</span>
       </p>
       <h2 class="mt-6 text-xs font-medium text-gray-600">{t.chartLabel}</h2>
       <div class="mt-3 pl-9 pr-4 text-xs text-gray-500 tabular-nums" aria-hidden="true">
@@ -224,7 +107,7 @@ const contactUrl = en ? "/en/contact/" : "/contact/";
           {points.map((p) => <tr><th scope="row">{p.full}</th><td>{usd(p.revenue)}</td><td>{usd(p.total)}</td></tr>)}
         </tbody>
       </table>
-      <p class="mt-4 text-xs text-gray-500">{t.asOf}</p>
+      <p class="mt-4 text-xs text-gray-500">{asOf(lang)}</p>
     </section>
 
     <div class="mt-10 flex items-baseline justify-between border-b border-gray-200 pb-3">

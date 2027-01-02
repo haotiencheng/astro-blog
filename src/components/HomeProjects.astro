@@ -1,0 +1,71 @@
+---
+import { getProjects, getRevenuePoints, pill, totalRevenue, usd } from "../data/projects";
+
+interface Props {
+  lang: "zh-tw" | "en";
+}
+
+const { lang } = Astro.props;
+const en = lang === "en";
+
+const t = {
+  intro: en
+    ? "I'm an indie developer. Here's what I'm building."
+    : "我是獨立開發者，這些是我正在做的產品。",
+  all: en ? "All projects" : "看全部專案",
+  revenueLabel: en ? "total revenue" : "累計營收",
+};
+
+const projectsUrl = en ? "/en/projects/" : "/projects/";
+const picks = getProjects(lang).filter((p) => p.tagline);
+const points = getRevenuePoints(lang);
+const first = points[0];
+const last = points[points.length - 1];
+const line = points.map((p) => `${p.x},${p.y}`).join(" ");
+---
+
+<section class="mx-auto max-w-[960px] px-4">
+  <div class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+    <h2 class="text-gray-600">{t.intro}</h2>
+    <a href={projectsUrl} class="text-gray-900 underline decoration-gray-300 underline-offset-4 hover:decoration-gray-900 transition-colors">{t.all}</a>
+  </div>
+
+  <div class="overflow-hidden rounded-xl border border-gray-200 md:grid md:grid-cols-[17rem_minmax(0,1fr)]">
+    <a href={projectsUrl} class="flex items-center gap-5 bg-gray-50 p-4 hover:bg-gray-100 transition-colors md:flex-col md:items-stretch md:justify-between md:gap-3 md:p-5">
+      <p class="shrink-0">
+        <span class="block text-3xl font-bold leading-none tracking-tight tabular-nums">{usd(totalRevenue)}</span>
+        <span class="mt-1.5 block text-sm text-gray-600">{t.revenueLabel}</span>
+      </p>
+      <div class="min-w-0 flex-1 text-xs text-gray-500 md:flex-none" aria-hidden="true">
+        <div class="relative mr-1 h-12 md:h-16">
+          <svg class="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <polygon points={`0,100 ${line} 100,100`} fill="#257de0" fill-opacity="0.08" />
+            <polyline points={line} fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+          </svg>
+          <span class="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#257de0] ring-2 ring-gray-50" style={`left: ${last.x}%; top: ${last.y}%`} />
+        </div>
+        <div class="mt-1.5 flex justify-between">
+          <span>{first.full}</span>
+          <span>{last.full}</span>
+        </div>
+      </div>
+    </a>
+
+    <ul class="grid auto-rows-fr divide-y divide-gray-200 border-t border-gray-200 md:border-l md:border-t-0">
+      {
+        picks.map((p) => (
+          <li>
+            <a href={p.url} target="_blank" rel="noopener noreferrer" class="flex h-full items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors">
+              <img src={p.icon} alt="" width="192" height="192" decoding="async" class="h-8 w-8 shrink-0 rounded-lg" />
+              <span class="min-w-0 flex-1">
+                <span class="block text-sm font-semibold">{p.name}</span>
+                <span class="block text-xs text-gray-600">{p.tagline}</span>
+              </span>
+              <span class="shrink-0 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium tabular-nums">{pill(p)}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

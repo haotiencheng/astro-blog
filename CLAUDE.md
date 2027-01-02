@@ -22,6 +22,7 @@ src/
 │   ├── zh-tw/*.{md,mdx}           # Chinese posts
 │   └── en/*.{md,mdx}              # English posts
 ├── data/pages/*.json              # Static pages (About, Projects) — still JSON
+├── data/projects.ts               # Products + public revenue numbers (homepage block and projects page)
 ├── layouts/
 │   ├── BaseLayout.astro           # HTML shell, nav, footer, SEO meta
 │   └── PostLayout.astro           # Post page: feature image, prose rendering
